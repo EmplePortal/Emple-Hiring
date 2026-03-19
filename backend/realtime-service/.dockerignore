@@ -1,0 +1,9 @@
+node_modules
+.git
+.vscode
+.DS_Store
+.env
+.dockerignore
+Dockerfile
+docker-compose.yml
+README.md
