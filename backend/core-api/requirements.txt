@@ -9,3 +9,7 @@ redis
 pandas
 openpyxl
 python-docx
+requests
+psutil
+python-multipart
+pydantic[email]
