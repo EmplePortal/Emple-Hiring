@@ -1,15 +1,29 @@
+# Web framework
 fastapi
 uvicorn[standard]
+
+# Database
 SQLAlchemy
 psycopg2-binary
+
+# Auth
 python-jose[cryptography]
 passlib[bcrypt]
+bcrypt==4.0.1
+
+# Config / validation
 pydantic-settings
-redis
+pydantic[email]
+
+# File uploads
+python-multipart
+
+# Export
 pandas
 openpyxl
 python-docx
+
+# Utilities
 requests
 psutil
-python-multipart
-pydantic[email]
+redis

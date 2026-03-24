@@ -26,6 +26,9 @@
 # Production
 /build
 
+# TypeScript
+*.tsbuildinfo
+
 # Other
 .DS_Store
 *.pem
@@ -37,6 +40,7 @@ yarn-error.log*
 pnpm-debug.log*
 
 # Local .env files
+.env
 .env.local
 .env.development.local
 .env.test.local

@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.js.map
+*.tsbuildinfo
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Prisma generated client
+generated/prisma/
+
+# SQLite databases
+*.db
+*.db-shm
+*.db-wal
+
+# Uploaded files
+static/resumes/*
+static/documents/*
+static/profile_photos/*
+!static/resumes/.gitkeep
+!static/documents/.gitkeep
+!static/profile_photos/.gitkeep
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

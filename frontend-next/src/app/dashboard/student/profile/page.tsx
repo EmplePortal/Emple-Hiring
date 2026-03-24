@@ -275,6 +275,7 @@ export default function StudentProfilePage() {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [photoUploading, setPhotoUploading] = useState(false);
+  const [resumes, setResumes] = useState<{ id: string; name: string; url: string; uploaded_at: string }[]>([]);
   const [showAccomplishmentModal, setShowAccomplishmentModal] = useState(false);
   const [modalType, setModalType] = useState<'certificates' | 'awards' | 'patents' | 'publications' | 'scholarships'>('certificates');
   const [modalData, setModalData] = useState<Partial<AccomplishmentEntry>>({});
@@ -379,6 +380,12 @@ export default function StudentProfilePage() {
 
       setProfile(finalData);
       setFormData(finalData);
+
+      // Fetch resumes separately
+      try {
+        const resumesRes = await api.get('/student/resumes/');
+        setResumes(resumesRes.data || []);
+      } catch { /* non-critical */ }
     } catch (err: any) {
       console.error('Failed to fetch student profile:', err);
       const msg = err.response?.data?.detail || err.message;
@@ -492,26 +499,32 @@ export default function StudentProfilePage() {
   const handleResumeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.type !== 'application/pdf') {
-      alert('Please upload a PDF file');
-      return;
-    }
+    if (file.type !== 'application/pdf') { alert('Please upload a PDF file'); return; }
+    if (resumes.length >= 3) { alert('Maximum 3 resumes allowed. Delete one first.'); return; }
 
     setUploading(true);
     const form = new FormData();
     form.append('file', file);
-
     try {
-      const response = await api.post('/student/resume/upload/', form, {
+      const response = await api.post('/student/resumes/upload/', form, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      setFormData((prev: any) => ({ ...prev, resume_url: response.data.resume_url }));
-      setProfile((prev: any) => ({ ...prev, resume_url: response.data.resume_url }));
-    } catch (err) {
-      console.error('Failed to upload resume:', err);
-      alert('Failed to upload resume');
+      setResumes(prev => [...prev, response.data]);
+    } catch (err: any) {
+      alert(err.response?.data?.detail || 'Failed to upload resume');
     } finally {
       setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleDeleteResume = async (resumeId: string) => {
+    if (!confirm('Delete this resume?')) return;
+    try {
+      await api.delete(`/student/resumes/${resumeId}/`);
+      setResumes(prev => prev.filter(r => r.id !== resumeId));
+    } catch {
+      alert('Failed to delete resume');
     }
   };
 
@@ -1494,47 +1507,54 @@ export default function StudentProfilePage() {
                   {activeTab === 'documents' && (
                     <div className="space-y-10">
                       <div>
-                        <SectionHeader icon={FileText} title="Professional Resume" description="Your primary job application document." />
-                        <div className="relative group">
-                          {isEditing && <input type="file" ref={fileInputRef} className="hidden" accept=".pdf" onChange={handleResumeUpload} />}
-                          
-                          {(isEditing ? formData.resume_url : profile?.resume_url) ? (
-                            <div className="p-8 rounded-[2rem] border-2 border-dashed border-indigo-100 dark:border-indigo-900/30 bg-indigo-50/30 dark:bg-indigo-900/10 flex flex-col md:flex-row items-center justify-between gap-6">
-                              <div className="flex items-center space-x-5">
-                                <div className="w-16 h-16 rounded-2xl bg-white dark:bg-gray-800 flex items-center justify-center text-red-500 shadow-xl border border-gray-100 dark:border-gray-700">
-                                  <FileText className="w-8 h-8" />
+                        <SectionHeader icon={FileText} title="My Resumes" description="Upload up to 3 resumes. Choose which one to use when applying for jobs." />
+                        <input type="file" ref={fileInputRef} className="hidden" accept=".pdf" onChange={handleResumeUpload} />
+
+                        <div className="space-y-3">
+                          {resumes.map((resume) => (
+                            <div key={resume.id} className="p-5 rounded-2xl border border-gray-100 dark:border-gray-800 bg-indigo-50/30 dark:bg-indigo-900/10 flex items-center justify-between gap-4">
+                              <div className="flex items-center space-x-4">
+                                <div className="w-12 h-12 rounded-xl bg-white dark:bg-gray-800 flex items-center justify-center text-red-500 shadow-sm border border-gray-100 dark:border-gray-700">
+                                  <FileText className="w-6 h-6" />
                                 </div>
                                 <div>
-                                  <h4 className="text-lg font-black text-gray-900 dark:text-white">Current_Resume.pdf</h4>
-                                  <p className="text-sm text-gray-500 font-medium">Standard PDF Format • Uploaded recently</p>
+                                  <p className="font-bold text-gray-900 dark:text-white text-sm">{resume.name}</p>
+                                  <p className="text-xs text-gray-400 mt-0.5">Uploaded {new Date(resume.uploaded_at).toLocaleDateString()}</p>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-3">
-                                <Button variant="outline" className="rounded-xl border-indigo-200" onClick={() => window.open(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}${isEditing ? formData.resume_url : profile?.resume_url}`, '_blank')}><Eye className="w-4 h-4 mr-2" /> View</Button>
-                                {isEditing && (
-                                  <>
-                                    <Button variant="outline" className="rounded-xl border-indigo-200" onClick={() => fileInputRef.current?.click()}><Upload className="w-4 h-4 mr-2" /> Replace</Button>
-                                    <Button variant="ghost" className="rounded-xl text-red-500 hover:bg-red-50" onClick={() => setFormData({...formData, resume_url: ''})}><Trash2 className="w-4 h-4 mr-2" /> Remove</Button>
-                                  </>
-                                )}
+                              <div className="flex items-center gap-2">
+                                <Button variant="outline" size="sm" className="rounded-xl border-indigo-200"
+                                  onClick={() => window.open(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}${resume.url}`, '_blank')}>
+                                  <Eye className="w-4 h-4 mr-1.5" /> View
+                                </Button>
+                                <Button variant="ghost" size="sm" className="rounded-xl text-red-500 hover:bg-red-50"
+                                  onClick={() => handleDeleteResume(resume.id)}>
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
                               </div>
                             </div>
-                          ) : (
-                            <div 
-                              onClick={() => isEditing && fileInputRef.current?.click()}
-                              className={cn(
-                                "p-16 rounded-[2.5rem] border-2 border-dashed border-gray-100 dark:border-gray-800 flex flex-col items-center justify-center text-center transition-all group",
-                                isEditing ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900/30" : "opacity-60"
-                              )}
+                          ))}
+
+                          {resumes.length < 3 && (
+                            <button
+                              onClick={() => fileInputRef.current?.click()}
+                              disabled={uploading}
+                              className="w-full p-8 rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center text-center hover:border-indigo-400 hover:bg-indigo-50/30 dark:hover:bg-indigo-900/10 transition-all group"
                             >
-                              <div className="w-20 h-20 rounded-3xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-300 group-hover:scale-110 group-hover:text-indigo-500 transition-all mb-6">
-                                <Upload className="w-10 h-10" />
-                              </div>
-                              <h3 className="text-xl font-black text-gray-900 dark:text-white mb-2">No resume uploaded</h3>
-                              <p className="text-sm text-gray-500 max-w-xs font-medium">
-                                {isEditing ? "Click here to upload your professional resume in PDF format." : "You haven't uploaded a resume yet. Click Edit to add one."}
+                              {uploading ? (
+                                <Loader2 className="w-8 h-8 text-indigo-500 animate-spin mb-2" />
+                              ) : (
+                                <Upload className="w-8 h-8 text-gray-300 group-hover:text-indigo-500 transition-colors mb-2" />
+                              )}
+                              <p className="text-sm font-bold text-gray-500 group-hover:text-indigo-600">
+                                {uploading ? 'Uploading...' : `Upload Resume (${resumes.length}/3)`}
                               </p>
-                            </div>
+                              <p className="text-xs text-gray-400 mt-1">PDF only</p>
+                            </button>
+                          )}
+
+                          {resumes.length === 0 && !uploading && (
+                            <p className="text-center text-sm text-gray-400 py-2">No resumes uploaded yet.</p>
                           )}
                         </div>
                       </div>

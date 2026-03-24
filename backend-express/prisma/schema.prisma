@@ -1,0 +1,573 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model applications {
+  id            Int                  @id @default(autoincrement())
+  job_id        Int
+  student_id    Int
+  college_id    Int
+  status        String?
+  source        String?
+  applied_at    String
+  updated_at    String
+  assessment_id String?
+  colleges      colleges?            @relation(fields: [college_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  students      students             @relation(fields: [student_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  jobs          jobs                 @relation(fields: [job_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  interviews    interviews[]
+
+  @@index([id], map: "ix_applications_id")
+}
+
+
+model assessment_attempts {
+  id                    String  @id
+  assessment_id         String
+  student_id            Int
+  attempt_number        Int
+  start_time            String
+  end_time              String
+  status                String?
+  current_section_id    String?
+  total_score           Float
+  section_scores        String?
+  is_submitted          String
+  ip_address            String?
+  user_agent            String?
+  suspicious_activities String?
+  created_at            String
+  updated_at            String
+  application_id        Int
+  blueprint_sections    blueprint_sections?  @relation(fields: [current_section_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  students              students             @relation(fields: [student_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  assessments           assessments          @relation(fields: [assessment_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  assessment_results    assessment_results?
+  attempt_answers       attempt_answers[]
+
+  @@index([student_id], map: "ix_assessment_attempts_student_id")
+  @@index([assessment_id], map: "ix_assessment_attempts_assessment_id")
+}
+
+
+model assessment_questions {
+  assessment_id  String
+  question_id    String
+  question_order Int
+  marks          Float
+  negative_marks Float
+  added_at       String
+  questions      questions           @relation(fields: [question_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  assessments    assessments         @relation(fields: [assessment_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([assessment_id, question_id])
+}
+
+
+model assessment_results {
+  id                  String  @id
+  attempt_id          String  @unique(map: "sqlite_autoindex_assessment_results_2")
+  total_score         Float
+  percentage          Float
+  percentile_rank     Float
+  section_breakdown   String?
+  skill_breakdown     String?
+  topic_breakdown     String?
+  coding_metrics      String?
+  recommendations     String?
+  computed_at         String
+  assessment_attempts assessment_attempts  @relation(fields: [attempt_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+
+model assessments {
+  id                      String    @id
+  blueprint_id            String
+  title                   String
+  description             String?
+  start_time              String
+  end_time                String
+  max_attempts            Int
+  instructions            String?
+  config                  String?
+  is_active               String
+  created_by              Int
+  created_at              String
+  updated_at              String
+  category                String?
+  subject                 String?
+  exam_type               String?
+  negative_marking        String
+  negative_marking_ratio  Float               @default(0.0)
+  shuffle_questions       String
+  shuffle_options         String
+  show_result_immediately String
+  allow_review            String
+  is_public               String
+  organization            String?
+  total_marks             Float
+  passing_marks           Float
+  requires_approval       String
+  tags                    String?   
+  assessment_attempts     assessment_attempts[]
+  assessment_questions    assessment_questions[]
+  users                   users?                 @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  test_blueprints         test_blueprints        @relation(fields: [blueprint_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([blueprint_id], map: "ix_assessments_blueprint_id")
+}
+
+
+model attempt_answers {
+  id                    String  @id
+  attempt_id            String
+  question_id           String
+  section_id            String
+  answer_data           String?
+  is_correct            String
+  score                 Float
+  time_taken_seconds    Int
+  code_execution_result String?
+  feedback              String?
+  submitted_at          String
+  is_marked_for_review  String
+  is_visited            String
+  blueprint_sections    blueprint_sections   @relation(fields: [section_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  questions             questions            @relation(fields: [question_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  assessment_attempts   assessment_attempts  @relation(fields: [attempt_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([question_id], map: "ix_attempt_answers_question_id")
+  @@index([attempt_id], map: "ix_attempt_answers_attempt_id")
+}
+
+model audit_logs {
+  id            Int                  @id @default(autoincrement())
+  actor_user_id Int
+  action        String
+  entity_type   String
+  entity_id     String
+  meta_data     String?
+  created_at    String
+  users         users                @relation(fields: [actor_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_audit_logs_id")
+}
+
+
+model blueprint_sections {
+  id                      String   @id
+  blueprint_id            String
+  section_name            String
+  section_type            String
+  weightage               Float
+  duration_minutes        Int
+  question_count          Int
+  cutoff_percentage       Float
+  difficulty_distribution String?
+  skills_required         String?
+  created_at              String
+  question_bank_id        String?
+  assessment_attempts     assessment_attempts[]
+  attempt_answers         attempt_answers[]
+  test_blueprints         test_blueprints       @relation(fields: [blueprint_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  questions               questions[]
+}
+
+
+model coding_test_cases {
+  id                 String @id
+  question_id        String
+  input_data         String?
+  expected_output    String?
+  is_hidden          String
+  time_limit_seconds Int
+  created_at         String
+  questions          questions           @relation(fields: [question_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model colleges {
+  id               Int                @id @default(autoincrement())
+  user_id          Int                @unique(map: "sqlite_autoindex_colleges_1")
+  name             String
+  address          String?
+  city             String?
+  state            String?
+  country          String?
+  contact_email    String?
+  is_verified      String
+  created_at       String
+  updated_at       String
+  applications     applications[]
+  users            users              @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  message_threads  message_threads[]
+  placement_drives placement_drives[]
+  students         students[]
+
+  @@index([id], map: "ix_colleges_id")
+}
+
+model companies {
+  id               Int                @id @default(autoincrement())
+  user_id          Int                @unique(map: "sqlite_autoindex_companies_1")
+  name             String
+  description      String?
+  industry         String?
+  location         String?
+  website          String?
+  is_verified      String
+  created_at       String
+  updated_at       String
+  users            users              @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  jobs             jobs[]
+  message_threads  message_threads[]
+  placement_drives placement_drives[]
+
+  @@index([id], map: "ix_companies_id")
+}
+
+model interview_assignments {
+  id                      Int        @id @default(autoincrement())
+  interview_id            Int
+  interviewer_user_id     Int
+  interviewer_name        String
+  interviewer_designation String?
+  interviewer_email       String
+  is_primary              String
+  assigned_at             String
+  users                   users      @relation(fields: [interviewer_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  interviews              interviews @relation(fields: [interview_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_interview_assignments_id")
+}
+
+model interview_evaluations {
+  id                  Int        @id @default(autoincrement())
+  interview_id        Int
+  interviewer_user_id Int
+  technical_skills    Float
+  communication       Float
+  problem_solving     Float
+  cultural_fit        Float
+  overall_rating      Float
+  strengths           String?
+  weaknesses          String?
+  comments            String?
+  decision            String
+  evaluated_at        String
+  users               users      @relation(fields: [interviewer_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  interviews          interviews @relation(fields: [interview_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_interview_evaluations_id")
+}
+
+model interview_notifications {
+  id                Int        @id @default(autoincrement())
+  interview_id      Int
+  user_id           Int
+  notification_type String
+  scheduled_at      String
+  sent_at           String
+  is_sent           String
+  created_at        String
+  users             users      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  interviews        interviews @relation(fields: [interview_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_interview_notifications_id")
+}
+
+model interview_recordings {
+  id                         Int                  @id @default(autoincrement())
+  interview_id               Int
+  recording_url              String
+  recording_duration_seconds Int
+  file_size_bytes            Int
+  storage_provider           String?
+  meta_data                  String?
+  created_at                 String
+  interviews                 interviews           @relation(fields: [interview_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_interview_recordings_id")
+}
+
+model interview_rounds {
+  id               Int          @id @default(autoincrement())
+  job_id           Int
+  round_name       String
+  round_type       String
+  round_order      Int
+  description      String?
+  duration_minutes Int
+  is_active        String
+  created_at       String
+  updated_at       String
+  jobs             jobs         @relation(fields: [job_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  interviews       interviews[]
+
+  @@index([id], map: "ix_interview_rounds_id")
+}
+
+model interviews {
+  id                      Int                       @id @default(autoincrement())
+  application_id          Int
+  round_id                Int
+  scheduled_at            String
+  duration_minutes        Int
+  mode                    String
+  meeting_link            String?
+  meeting_id              String?
+  meeting_password        String?
+  location                String?
+  status                  String?
+  notes                   String?
+  created_at              String
+  updated_at              String
+  interview_assignments   interview_assignments[]
+  interview_evaluations   interview_evaluations[]
+  interview_notifications interview_notifications[]
+  interview_recordings    interview_recordings[]
+  interview_rounds        interview_rounds          @relation(fields: [round_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  applications            applications              @relation(fields: [application_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_interviews_id")
+}
+
+model jobs {
+  id                      Int                  @id @default(autoincrement())
+  company_id              Int
+  title                   String
+  description             String
+  requirements            String?
+  min_qualification       String?
+  preferred_qualification String?
+  eligibility_criteria    String?
+  hiring_type             String
+  is_active               String
+  application_start_date  String
+  application_end_date    String
+  created_at              String
+  updated_at              String
+  location                String?
+  salary_range            String?
+  assessment_id           String?
+  applications            applications[]
+  interview_rounds        interview_rounds[]
+  companies               companies            @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  message_threads         message_threads[]
+  placement_drives        placement_drives[]
+
+  @@index([id], map: "ix_jobs_id")
+}
+
+model message_threads {
+  id         Int        @id @default(autoincrement())
+  job_id     Int
+  company_id Int
+  college_id Int
+  student_id Int
+  created_at String
+  students   students?  @relation(fields: [student_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  colleges   colleges?  @relation(fields: [college_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  companies  companies? @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  jobs       jobs?      @relation(fields: [job_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  messages   messages[]
+
+  @@index([id], map: "ix_message_threads_id")
+}
+
+model messages {
+  id              Int             @id @default(autoincrement())
+  thread_id       Int
+  sender_user_id  Int
+  content         String
+  sent_at         String
+  users           users           @relation(fields: [sender_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  message_threads message_threads @relation(fields: [thread_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_messages_id")
+}
+
+model notifications {
+  id         Int                  @id @default(autoincrement())
+  user_id    Int
+  type       String
+  title      String
+  message    String
+  data       String?
+  is_read    String
+  created_at String
+  users      users                @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_notifications_id")
+  @@index([user_id], map: "ix_notifications_user_id")
+}
+
+model placement_drives {
+  id          Int       @id @default(autoincrement())
+  company_id  Int
+  college_id  Int
+  job_id      Int
+  title       String
+  description String?
+  drive_date  String
+  status      String?
+  created_at  String
+  updated_at  String
+  jobs        jobs?     @relation(fields: [job_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  colleges    colleges  @relation(fields: [college_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  companies   companies @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_placement_drives_id")
+}
+
+
+model question_bank_questions {
+  question_bank_id String
+  question_id      String
+  added_at         String
+  questions        questions           @relation(fields: [question_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  question_banks   question_banks      @relation(fields: [question_bank_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([question_bank_id, question_id])
+}
+
+
+model question_banks {
+  id                      String       @id
+  name                    String
+  description             String?
+  category                String
+  subject                 String?
+  difficulty_level        String?
+  tags                    String?
+  is_public               String
+  is_active               String
+  created_by              Int
+  created_at              String
+  updated_at              String
+  question_bank_questions question_bank_questions[]
+  users                   users                     @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([subject], map: "ix_question_banks_subject")
+  @@index([name], map: "ix_question_banks_name")
+  @@index([category], map: "ix_question_banks_category")
+  @@index([difficulty_level], map: "ix_question_banks_difficulty_level")
+}
+
+
+model questions {
+  id                      String       @id
+  blueprint_section_id    String?
+  section_type            String
+  question_text           String
+  options                 String?
+  correct_answer          String
+  explanation             String?
+  difficulty              String
+  skills                  String?
+  topics                  String?
+  section_name            String?
+  time_limit_seconds      Int
+  memory_limit_mb         Int
+  created_by              Int
+  is_active               String
+  created_at              String
+  updated_at              String
+  code_templates          String?
+  assessment_questions    assessment_questions[]
+  attempt_answers         attempt_answers[]
+  coding_test_cases       coding_test_cases[]
+  question_bank_questions question_bank_questions[]
+  users                   users?                    @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  blueprint_sections      blueprint_sections?       @relation(fields: [blueprint_section_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([skills], map: "ix_questions_skills")
+  @@index([topics], map: "ix_questions_topics")
+  @@index([section_type], map: "ix_questions_section_type")
+  @@index([difficulty], map: "ix_questions_difficulty")
+}
+
+model students {
+  id                     Int                   @id @default(autoincrement())
+  user_id                Int                   @unique(map: "sqlite_autoindex_students_1")
+  college_id             Int
+  enrollment_number      String?
+  current_year           String?
+  degree                 String?
+  branch                 String?
+  cgpa                   Float
+  skills                 String?
+  resume_url             String?
+  is_verified_by_college String
+  placement_status       String?
+  created_at             String
+  updated_at             String
+  phone                  String?
+  address                String?
+  dob                    String?
+  gender                 String?
+  linkedin_url           String?
+  github_url             String?
+  portfolio_url          String?
+  profile_photo          String?
+  profile_data           String?
+  guardian_name          String?
+  guardian_phone         String?
+  guardian_relation      String?
+  nationality            String?
+  pan_card               String?
+  aadhar_card            String?
+  applications           applications[]
+  assessment_attempts    assessment_attempts[] @ignore
+  message_threads        message_threads[]
+  colleges               colleges?             @relation(fields: [college_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                  users                 @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_students_id")
+}
+
+
+model test_blueprints {
+  id                     String  @id
+  name                   String
+  role_name              String
+  description            String?
+  total_duration_minutes Int
+  created_by             Int
+  is_active              String
+  created_at             String
+  updated_at             String
+  assessments            assessments[]
+  blueprint_sections     blueprint_sections[]
+  users                  users?               @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model users {
+  id                      Int                       @id @default(autoincrement())
+  email                   String                    @unique(map: "ix_users_email")
+  password_hash           String
+  full_name               String
+  role                    String
+  is_active               String
+  created_at              String
+  updated_at              String
+  assessments             assessments[]             @ignore
+  audit_logs              audit_logs[]
+  colleges                colleges?
+  companies               companies?
+  interview_assignments   interview_assignments[]
+  interview_evaluations   interview_evaluations[]
+  interview_notifications interview_notifications[]
+  messages                messages[]
+  notifications           notifications[]
+  question_banks          question_banks[]          @ignore
+  questions               questions[]               @ignore
+  students                students?
+  test_blueprints         test_blueprints[]         @ignore
+
+  @@index([id], map: "ix_users_id")
+}

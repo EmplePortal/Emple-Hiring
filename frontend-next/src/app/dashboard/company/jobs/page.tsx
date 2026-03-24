@@ -17,7 +17,8 @@ import {
   ChevronRight,
   MoreVertical,
   MapPin,
-  Building2
+  Building2,
+  Download
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -37,6 +38,25 @@ export default function CompanyJobsPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [exportingAll, setExportingAll] = useState(false);
+
+  const handleExportAll = async () => {
+    setExportingAll(true);
+    try {
+      const response = await api.get('/company/applicants/export/', { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'all_applicants.xlsx');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      alert('Failed to export all applicants.');
+    } finally {
+      setExportingAll(false);
+    }
+  };
 
   useEffect(() => {
     const fetchJobs = async () => {
@@ -93,6 +113,11 @@ export default function CompanyJobsPage() {
               Post New Job
             </Button>
           </Link>
+          <Button size="lg" variant="outline" onClick={handleExportAll} loading={exportingAll}
+            className="h-14 px-8 rounded-2xl transition-all">
+            <Download className="w-5 h-5 mr-2" />
+            Master Excel
+          </Button>
         </div>
 
         {/* Jobs Grid */}
@@ -136,7 +161,7 @@ export default function CompanyJobsPage() {
                       Edit Details
                     </Button>
                   </Link>
-                  <Link href={`/dashboard/company/applicants?job_id=${job.id}`}>
+                  <Link href={`/dashboard/company/jobs/${job.id}/applicants`}>
                     <Button variant="outline" size="sm" className="rounded-lg group-hover:bg-indigo-600 group-hover:text-white transition-all">
                       View Applicants
                       <ChevronRight className="w-4 h-4 ml-1" />

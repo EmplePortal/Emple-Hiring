@@ -48,7 +48,6 @@ const sidebarItems: SidebarItem[] = [
   { label: 'Interviews', href: '/dashboard/admin/interviews', icon: Calendar, roles: ['admin'] },
   
   { label: 'My Jobs', href: '/dashboard/company/jobs', icon: Briefcase, roles: ['company'] },
-  { label: 'Applicants', href: '/dashboard/company/applicants', icon: Users, roles: ['company'] },
   { label: 'Assessments', href: '/dashboard/company/assessment', icon: FileText, roles: ['company'] },
   { label: 'Interviews', href: '/dashboard/company/interviews', icon: Calendar, roles: ['company'] },
   { label: 'Results Export', href: '/dashboard/company/assessment/results', icon: BarChart, roles: ['company'] },
@@ -69,6 +68,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const pathname = usePathname();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -76,6 +76,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Close profile menu on click outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest('.profile-menu-container')) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+
+    if (isProfileMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isProfileMenuOpen]);
 
   if (!user) return null;
 
@@ -174,41 +189,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               );
             })}
           </nav>
-
-          {/* User Profile Card */}
-          <div className="p-8 mt-auto">
-            <div className="bg-muted/30 dark:bg-slate-800/20 rounded-[2rem] p-5 border border-border/50 backdrop-blur-md relative group overflow-hidden">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 blur-2xl group-hover:bg-primary/10 transition-colors" />
-              
-              <div className="flex items-center space-x-4 mb-5 relative z-10">
-                <div className="relative">
-                  <div className="absolute -inset-1 bg-gradient-to-tr from-indigo-500 to-violet-500 rounded-2xl blur-sm opacity-40" />
-                  <div className="relative w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-black text-base shadow-xl border border-white/20">
-                    {user?.full_name?.charAt(0)}
-                  </div>
-                  <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900 shadow-sm" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-black text-foreground truncate tracking-tight">{user?.full_name}</p>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest truncate mt-0.5">{user?.role}</p>
-                </div>
-              </div>
-              
-              <div className="relative z-10">
-                <Button 
-                  variant="ghost" 
-                  size="sm"
-                  className="w-full justify-start text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 border-none bg-transparent shadow-none rounded-xl h-11"
-                  onClick={handleLogout}
-                >
-                  <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center mr-3">
-                    <LogOut className="w-4 h-4" />
-                  </div>
-                  <span className="font-bold">Sign Out</span>
-                </Button>
-              </div>
-            </div>
-          </div>
         </div>
       </aside>
 
@@ -262,20 +242,54 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             
             <ThemeToggle />
             
-            <div className="flex items-center space-x-4 pl-3 group cursor-pointer">
-              <div className="hidden lg:block text-right">
-                <p className="text-sm font-black text-foreground tracking-tight leading-none mb-1 group-hover:text-primary transition-colors">{user?.full_name}</p>
-                <div className="flex items-center justify-end space-x-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Active Now</p>
+            <div className="relative profile-menu-container">
+              <div 
+                className="flex items-center space-x-4 pl-3 group cursor-pointer"
+                onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
+              >
+                <div className="hidden lg:block text-right">
+                  <p className="text-sm font-black text-foreground tracking-tight leading-none mb-1 group-hover:text-primary transition-colors">{user?.full_name}</p>
+                  <div className="flex items-center justify-end space-x-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Active Now</p>
+                  </div>
+                </div>
+                <div className="relative">
+                  <div className="absolute -inset-1 bg-gradient-to-tr from-indigo-600 to-violet-600 rounded-2xl blur-sm opacity-20 group-hover:opacity-40 transition-opacity" />
+                  <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white flex items-center justify-center font-black text-base shadow-xl shadow-indigo-500/20 group-hover:scale-105 group-hover:rotate-3 transition-all duration-500 border border-white/20">
+                    {user?.full_name?.charAt(0)}
+                  </div>
                 </div>
               </div>
-              <div className="relative">
-                <div className="absolute -inset-1 bg-gradient-to-tr from-indigo-600 to-violet-600 rounded-2xl blur-sm opacity-20 group-hover:opacity-40 transition-opacity" />
-                <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white flex items-center justify-center font-black text-base shadow-xl shadow-indigo-500/20 group-hover:scale-105 group-hover:rotate-3 transition-all duration-500 border border-white/20">
-                  {user?.full_name?.charAt(0)}
-                </div>
-              </div>
+
+              <AnimatePresence>
+                {isProfileMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                    transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                    className="absolute right-0 mt-4 w-64 bg-card/80 dark:bg-slate-900/90 backdrop-blur-2xl border border-border/50 rounded-3xl shadow-2xl overflow-hidden z-50 p-2"
+                  >
+                    <div className="p-4 border-b border-border/50 lg:hidden">
+                      <p className="text-sm font-black text-foreground truncate tracking-tight">{user?.full_name}</p>
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-0.5">{user?.role}</p>
+                    </div>
+                    
+                    <div className="p-1">
+                      <button 
+                        className="w-full flex items-center px-4 py-3 rounded-2xl text-sm font-bold text-rose-500 hover:bg-rose-500/10 transition-all duration-300"
+                        onClick={handleLogout}
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center mr-3">
+                          <LogOut className="w-4 h-4" />
+                        </div>
+                        Sign Out
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </header>
